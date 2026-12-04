@@ -8,34 +8,38 @@
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
-  <div id="app">
-    <aside class="sidebar">
-      <div class="brand">
-        <img src="icon.svg" alt="" class="brand-icon">
-        <span>Fokus</span>
-      </div>
-      <nav>
-        <button class="nav-item" data-view="hjem"><span class="nav-ico">⏱️</span>Hjem</button>
-        <button class="nav-item" data-view="lister"><span class="nav-ico">🚫</span>Blokklister</button>
-        <button class="nav-item" data-view="plan"><span class="nav-ico">📅</span>Timeplan</button>
-        <button class="nav-item" data-view="fremgang"><span class="nav-ico">🏆</span>Fremgang</button>
-        <button class="nav-item" data-view="innstillinger"><span class="nav-ico">⚙️</span>Innstillinger</button>
-      </nav>
-      <div class="sidebar-foot" id="sidebar-level"></div>
-    </aside>
+  <div id="bg"></div>
+  <div id="scrim"></div>
 
-    <main>
-      <header class="topbar">
-        <h1 id="view-title">Hjem</h1>
-        <div class="top-stats" id="top-stats"></div>
-      </header>
-      <section id="view" class="view"><div class="loading">Kobler til vakten …</div></section>
+  <header id="titlebar">
+    <div class="tb-drag">
+      <img src="icon.svg" alt="" class="tb-icon">
+      <span class="tb-title">Fokus</span>
+      <span class="tb-status" id="tb-status"></span>
+    </div>
+    <button class="tb-update" id="tb-update" hidden></button>
+    <div class="tb-buttons">
+      <button class="tb-btn" data-win="min" title="Minimer"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+      <button class="tb-btn" data-win="max" title="Maksimer" id="tb-max"><svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg></button>
+      <button class="tb-btn tb-close" data-win="close" title="Lukk"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+    </div>
+  </header>
+
+  <div id="shell">
+    <nav id="nav">
+      <div class="nav-items" id="nav-items"></div>
+      <div class="nav-foot" id="nav-foot"></div>
+    </nav>
+    <main id="main">
+      <section id="view" class="view"><div class="loading"><div class="spinner"></div>Kobler til vakten …</div></section>
     </main>
   </div>
 
+  <div id="drawer-root"></div>
   <div id="modal-root"></div>
   <div id="toasts"></div>
   <canvas id="confetti"></canvas>
+  <script src="meadow.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1034,7 +1034,7 @@
     function rebuild() {
       items = blades.map((b) => ({ kind: 'g', d: b.d, b }));
       for (const f of data.flowers) items.push({ kind: 'f', d: f.y, f });
-      if (data.bud) items.push({ kind: 'bud', d: 0.82 });
+      if (data.bud) items.push({ kind: 'bud', d: 0.8 });
       items.sort((a, b) => a.d - b.d);
     }
 
@@ -1057,7 +1057,8 @@
       if (destroyed) return;
       raf = requestAnimationFrame(frame);
       if (document.hidden) return;
-      if (now - last < 1000 / 40) return;
+      const fps = typeof opts.fps === 'function' ? opts.fps() : 40;
+      if (now - last < 1000 / fps) return;
       last = now;
       const t = now / 1000;
       const pal = paletteAt(hourNow());
@@ -1096,7 +1097,8 @@
           if (h) heads.push({ ...h, f });
           if (f.fresh && grow < 1) sparkle(ctx, x, y - sizeBase * sc, t, 1 - grow);
         } else if (it.kind === 'bud') {
-          drawBud(ctx, W * 0.5, depthToY(0.82), sizeBase * depthScale(0.82), data.bud, t, wind(W * 0.5, t));
+          const bx = W * (opts.budX ?? 0.74);
+          drawBud(ctx, bx, depthToY(0.8), sizeBase * depthScale(0.8), data.bud, t, wind(bx, t));
         }
       }
 
