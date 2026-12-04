@@ -1,6 +1,8 @@
 # Bygger Fokus.exe på Windows hver gang det pushes.
-# Når du publiserer en utgivelse på GitHub (Releases → Draft a new release, tag f.eks. v0.2.1),
-# bygges den versjonen og Fokus.exe legges ved – så oppdaterer appene seg selv.
+#
+# Automatiske utgivelser: Når versjonen i Directory.Build.props økes og havner i main,
+# publiseres en utgivelse (f.eks. v0.2.1) med Fokus.exe – og appene tilbyr oppdateringen.
+# Utgivelser som publiseres for hånd på GitHub får også Fokus.exe lagt ved.
 name: Bygg Fokus
 
 on:
@@ -25,9 +27,22 @@ jobs:
       - name: Versjon
         id: ver
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ github.event.release.tag_name }}"
-          if [[ -n "$TAG" ]]; then echo "version=${TAG#v}" >> $GITHUB_OUTPUT; else echo "version=" >> $GITHUB_OUTPUT; fi
+          if [[ -n "$TAG" ]]; then
+            V="${TAG#v}"
+          else
+            V="$(grep -oP '<Version[^>]*>\K[0-9]+\.[0-9]+\.[0-9]+' Directory.Build.props | head -1)"
+          fi
+          echo "version=$V" >> $GITHUB_OUTPUT
+          RELEASE=false
+          if [[ "${{ github.event_name }}" == "push" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            if ! gh release view "v$V" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then RELEASE=true; fi
+          fi
+          echo "release=$RELEASE" >> $GITHUB_OUTPUT
+          echo "Versjon $V, ny utgivelse: $RELEASE"
 
       - name: Tester
         run: dotnet run --project tests/Fokus.Tests -c Release
@@ -35,15 +50,26 @@ jobs:
       - name: Publiser
         shell: bash
         run: |
-          V="${{ steps.ver.outputs.version }}"
           dotnet publish src/Fokus/Fokus.csproj -c Release -r win-x64 --self-contained true \
             -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
-            -p:EnableCompressionInSingleFile=true -p:DebugType=none ${V:+-p:Version=$V} -o ferdig
+            -p:EnableCompressionInSingleFile=true -p:DebugType=none \
+            -p:Version=${{ steps.ver.outputs.version }} -o ferdig
 
       - uses: actions/upload-artifact@v4
         with:
           name: Fokus
           path: ferdig/Fokus.exe
+
+      - name: Ny utgivelse
+        if: steps.ver.outputs.release == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          git log -1 --format='%B' | grep -v -E '^(Co-Authored-By|Claude-Session):' > notes.md
+          gh release create "v$V" ferdig/Fokus.exe --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Fokus $V" --notes-file notes.md
 
       - name: Legg Fokus.exe ved utgivelsen
         if: github.event_name == 'release'
