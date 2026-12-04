@@ -37,6 +37,7 @@ public class Engine(FokusData data, IClock clock)
 {
     public FokusData Data { get; } = data;
     public IClock Clock { get; } = clock;
+    public Random Rng { get; set; } = new();
 
     public const int MaxMinutes = 12 * 60;
 
@@ -281,10 +282,14 @@ public class Engine(FokusData data, IClock clock)
         }
         Data.ActiveSession = null;
 
-        if (minutes >= 1) Data.History.Add(rec);
+        if (minutes >= 1)
+        {
+            rec.FlowersPlanted = Flowers.PlantForSession(Data, rec, Rng).Count(f => !f.Wilted);
+            Data.History.Add(rec);
+        }
         if (rec.Completed)
         {
-            Log("done", $"«{rec.Name}» fullført: {minutes} min, +{rec.Xp} XP, +{rec.Coins} mynter");
+            Log("done", $"«{rec.Name}» fullført: {minutes} min, +{rec.Xp} XP, +{rec.Coins} mynter, {rec.FlowersPlanted} nye blomster");
             newAchievements.AddRange(Game.UnlockNew(Data, end));
             foreach (var a in newAchievements) Log("achievement", $"Prestasjon låst opp: {a.Icon} {a.Name}");
         }
@@ -387,6 +392,17 @@ public class Engine(FokusData data, IClock clock)
     public void UnskipNext(string id)
     {
         Data.SkippedWindows.RemoveAll(k => k.StartsWith(id + "|", StringComparison.Ordinal));
+    }
+
+    public PlantedFlower DiscoverFlower(string id, List<AchievementDef>? newAchievements = null)
+    {
+        var f = Flowers.Discover(Data, id, Clock.Now, Rng);
+        var s = Flowers.Find(id)!;
+        Log("discover", $"Ny art oppdaget: {s.Name} 🌸");
+        var fresh = Game.UnlockNew(Data, Clock.Now);
+        newAchievements?.AddRange(fresh);
+        foreach (var a in fresh) Log("achievement", $"Prestasjon låst opp: {a.Icon} {a.Name}");
+        return f;
     }
 
     public void UpdateSettings(Settings input)

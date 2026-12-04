@@ -5,6 +5,18 @@ namespace Fokus.Vakt;
 /// <summary>Setter sammen alt appen trenger å vise, i ett JSON-objekt.</summary>
 public static class StateBuilder
 {
+    /// <summary>Liten oppsummering til varsler fra oppgavelinjen.</summary>
+    public static object Status(Engine e)
+    {
+        var s = e.Data.ActiveSession;
+        var last = e.Data.History.Count > 0 ? e.Data.History[^1] : null;
+        return new
+        {
+            session = s == null ? null : new { s.Id, s.Name, s.Kind, s.PlannedEnd, s.Strict },
+            last = last == null ? null : new { last.Id, last.Name, last.Completed, last.Xp, last.Coins, last.FlowersPlanted, last.FocusMinutes },
+        };
+    }
+
     public static object Build(Engine e, Guard guard)
     {
         var now = e.Clock.Now;
@@ -79,6 +91,17 @@ public static class StateBuilder
                 unlockedAt = d.Progress.Achievements.TryGetValue(a.Id, out var at) ? at : (DateTime?)null,
             }),
             events = d.Events.AsEnumerable().Reverse().Take(25),
+            garden = new
+            {
+                flowers = d.Garden.Flowers.Count > 1500 ? d.Garden.Flowers.Skip(d.Garden.Flowers.Count - 1500) : d.Garden.Flowers,
+                total = d.Garden.Flowers.Count(f => !f.Wilted),
+                species = Flowers.Catalog.Select(sp => new
+                {
+                    sp.Id, sp.Name, sp.Latin, sp.Rarity, sp.Price, sp.Level, sp.Note,
+                    discovered = d.Garden.Discovered.Contains(sp.Id),
+                    count = d.Garden.Flowers.Count(f => f.Species == sp.Id && !f.Wilted),
+                }),
+            },
         };
     }
 }

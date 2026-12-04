@@ -5,48 +5,52 @@ using Fokus.Vakt;
 
 namespace Fokus.Oppsett;
 
+/// <summary>Hvor appvinduet skal koble seg til.</summary>
+public record AppTarget(string Url, string Token, int Port);
+
 /// <summary>
-/// Det som skjer når du dobbeltklikker Fokus.exe: installer ved behov, sjekk at vakten lever,
-/// og åpne appen i et eget vindu.
+/// Det som skjer når Fokus startes: installer eller oppdater ved behov, sørg for at vakten lever,
+/// og finn nøkkelen appen trenger for å snakke med den.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public static class Launcher
 {
-    public static int Run()
+    /// <summary>Returnerer null hvis appen skal avslutte (f.eks. fordi den installerte versjonen er startet i stedet).</summary>
+    public static AppTarget? EnsureReady()
     {
         var paths = Paths.Windows();
         var self = Environment.ProcessPath!;
-        bool running = Ping(paths.Port);
         bool installed = File.Exists(Installer.InstalledExe);
+        bool runningInstalled = Installer.SamePath(self, Installer.InstalledExe);
 
         if (!installed)
         {
             if (!Native.Ask(
-                    "Velkommen til Fokus! 🌱\n\n" +
+                    "Velkommen til Fokus!\n\n" +
                     "Fokus må installeres én gang. Den legger inn en liten bakgrunnsvakt som blokkerer " +
                     "apper og nettsider under fokusøktene dine.\n\n" +
                     "Windows vil spørre om administratortilgang. Installere nå?"))
-                return 0;
-            if (Native.RunElevated("--installer") != 0) return 1;
-            running = WaitForPing(paths.Port, TimeSpan.FromSeconds(20));
+                return null;
+            if (Native.RunElevated("--installer") != 0) return null;
+            return StartInstalledAndQuit();
         }
-        else if (!Installer.SamePath(self, Installer.InstalledExe) && !SameFile(self, Installer.InstalledExe))
+
+        if (!runningInstalled && !SameFile(self, Installer.InstalledExe))
         {
-            if (Native.Ask("Du har åpnet en annen versjon av Fokus enn den som er installert.\n\nOppdatere til denne versjonen?"))
+            if (Native.Ask("Du har åpnet en annen versjon av Fokus enn den som er installert.\n\nInstallere denne versjonen?"))
             {
-                if (Native.RunElevated("--installer") == 0)
-                    running = WaitForPing(paths.Port, TimeSpan.FromSeconds(20));
+                if (Native.RunElevated("--installer") == 0) return StartInstalledAndQuit();
             }
         }
 
-        if (!running)
+        if (!WaitForPing(paths.Port, TimeSpan.FromSeconds(3)))
         {
-            if (!Native.Ask("Fokus-vakten kjører ikke. Starte den nå? (krever administrator)")) return 1;
+            if (!Native.Ask("Fokus-vakten kjører ikke. Starte den nå? (krever administrator)")) return null;
             Native.RunElevated("--start-vakt");
             if (!WaitForPing(paths.Port, TimeSpan.FromSeconds(20)))
             {
                 Native.Error($"Vakten svarer ikke. Se loggen i\n{paths.LogFile}\n\neller prøv å installere på nytt.");
-                return 1;
+                return null;
             }
         }
 
@@ -55,11 +59,17 @@ public static class Launcher
         catch (Exception e)
         {
             Native.Error("Fant ikke nøkkelen til vakten:\n" + e.Message);
-            return 1;
+            return null;
         }
+        return new AppTarget($"http://127.0.0.1:{paths.Port}/?app=1#t={token}", token, paths.Port);
+    }
 
-        OpenAppWindow($"http://127.0.0.1:{paths.Port}/#t={token}");
-        return 0;
+    /// <summary>Appen skal alltid kjøre fra Program Files, så ikonet i oppgavelinjen blir det samme hver gang.</summary>
+    private static AppTarget? StartInstalledAndQuit()
+    {
+        try { Process.Start(new ProcessStartInfo(Installer.InstalledExe, "--etter-oppdatering") { UseShellExecute = false }); }
+        catch (Exception e) { Native.Error("Fokus er installert, men klarte ikke å starte:\n" + e.Message); }
+        return null;
     }
 
     public static bool Ping(int port)
@@ -78,7 +88,7 @@ public static class Launcher
         while (sw.Elapsed < timeout)
         {
             if (Ping(port)) return true;
-            Thread.Sleep(500);
+            Thread.Sleep(400);
         }
         return false;
     }
@@ -93,30 +103,5 @@ public static class Launcher
             return SHA256.HashData(fa).AsSpan().SequenceEqual(SHA256.HashData(fb));
         }
         catch { return true; } // usikker: ikke mas om oppdatering
-    }
-
-    /// <summary>Åpner appen i Edge (eller Chrome) i «app-modus»: eget vindu uten adresselinje og faner.</summary>
-    public static void OpenAppWindow(string url)
-    {
-        string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
-        string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var candidates = new[]
-        {
-            Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe"),
-            Path.Combine(pf, @"Microsoft\Edge\Application\msedge.exe"),
-            Path.Combine(pf, @"Google\Chrome\Application\chrome.exe"),
-            Path.Combine(pf86, @"Google\Chrome\Application\chrome.exe"),
-            Path.Combine(local, @"Google\Chrome\Application\chrome.exe"),
-        };
-        var browser = candidates.FirstOrDefault(File.Exists);
-        if (browser != null)
-        {
-            Process.Start(new ProcessStartInfo(browser, $"--app=\"{url}\" --window-size=1280,860") { UseShellExecute = false });
-        }
-        else
-        {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-        }
     }
 }

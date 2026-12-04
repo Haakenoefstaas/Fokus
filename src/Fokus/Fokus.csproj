@@ -1,21 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
+  <!-- Selve Windows-appen: vindu, oppgavelinje-ikon, installering og oppdatering. -->
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <OutputType Condition="$(RuntimeIdentifier.StartsWith('win'))">WinExe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Fokus</RootNamespace>
     <AssemblyName>Fokus</AssemblyName>
-    <Version>0.1.0</Version>
-    <Product>Fokus</Product>
-    <ApplicationIcon Condition="Exists('fokus.ico')">fokus.ico</ApplicationIcon>
+    <ApplicationIcon>fokus.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
-
   <ItemGroup>
-    <EmbeddedResource Include="wwwroot\**\*" LogicalName="wwwroot/%(RecursiveDir)%(Filename)%(Extension)" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <ProjectReference Include="..\Fokus.Core\Fokus.Core.csproj" />
+    <EmbeddedResource Include="fokus.ico" LogicalName="fokus.ico" />
   </ItemGroup>
-
 </Project>

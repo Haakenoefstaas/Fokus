@@ -34,6 +34,11 @@ public class Guard
         Directory.CreateDirectory(_paths.DataDir);
         Token = LoadOrCreateToken();
         _engine = new Engine(_store.Load(), new SystemClock()) { GapThreshold = TimeSpan.FromMinutes(2) };
+        if (!_engine.Data.Garden.Initialized)
+        {
+            Flowers.EnsureInitialized(_engine.Data, _engine.Rng);
+            Save();
+        }
 
         var api = new ApiServer(this);
         api.Start();

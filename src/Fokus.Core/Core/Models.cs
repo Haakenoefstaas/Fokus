@@ -69,6 +69,7 @@ public class SessionRecord
     public int Xp { get; set; }
     public int Coins { get; set; }
     public int BlockAttempts { get; set; }
+    public int FlowersPlanted { get; set; }
 }
 
 public class Settings
@@ -103,6 +104,7 @@ public class FokusData
     public ActiveSession? ActiveSession { get; set; }
     public List<SessionRecord> History { get; set; } = new();
     public Progress Progress { get; set; } = new();
+    public Garden Garden { get; set; } = new();
 
     /// <summary>Planlagte vinduer som er hoppet over, som "scheduleId|slutt-tid".</summary>
     public List<string> SkippedWindows { get; set; } = new();

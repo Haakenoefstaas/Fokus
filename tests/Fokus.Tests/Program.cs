@@ -227,6 +227,61 @@ Test("lagring rundtur", () =>
     File.Delete(path);
 });
 
+Console.WriteLine("Blomsterengen");
+Test("fullført økt planter blomster, avbrutt gir en visnet", () =>
+{
+    var (e, c) = NewEngine(fri);
+    e.Rng = new Random(1);
+    e.StartSession(50, new[] { e.Data.Lists[0].Id }, false, "Matte");
+    c.Now = fri.AddMinutes(50);
+    var r = e.Tick().Finished!;
+    Eq(4, r.FlowersPlanted, "50 min uten forsøk = 3 + 1 bonus");
+    Eq(4, e.Data.Garden.Flowers.Count, "på engen");
+    True(e.Data.Garden.Flowers.All(f => Flowers.Starters.Contains(f.Species)), "bare oppdagede arter");
+    e.StartSession(30, new[] { e.Data.Lists[0].Id }, false, null);
+    c.Now = fri.AddMinutes(60);
+    e.StopSession();
+    Eq(1, e.Data.Garden.Flowers.Count(f => f.Wilted), "visnet");
+});
+Test("oppdage ny art koster mynter og krever nivå", () =>
+{
+    var (e, c) = NewEngine(fri);
+    Throws(() => e.DiscoverFlower("blaklokke"), "uten mynter");
+    e.Data.History.Add(new SessionRecord { Completed = true, FocusMinutes = 600, Coins = 120, Xp = 600, Start = fri.AddDays(-1), End = fri.AddDays(-1) });
+    e.DiscoverFlower("blaklokke");
+    True(e.Data.Garden.Discovered.Contains("blaklokke"), "oppdaget");
+    Eq(95, Game.CoinBalance(e.Data), "mynter igjen");
+    Throws(() => e.DiscoverFlower("blaklokke"), "to ganger");
+    Throws(() => e.DiscoverFlower("nordlys"), "for lavt nivå");
+    True(e.Data.Progress.Achievements.ContainsKey("forste-funn"), "prestasjon");
+});
+Test("gamle økter fyller engen første gang", () =>
+{
+    var d = FokusData.CreateDefault();
+    d.Garden = new Garden();
+    d.History.Add(new SessionRecord { Completed = true, FocusMinutes = 45, Start = fri, End = fri.AddMinutes(45), BlockAttempts = 2 });
+    Flowers.EnsureInitialized(d, new Random(2));
+    Eq(3, d.Garden.Flowers.Count, "45 min = 3 blomster");
+    Flowers.EnsureInitialized(d, new Random(2));
+    Eq(3, d.Garden.Flowers.Count, "bare én gang");
+});
+Test("blomstene spres utover engen", () =>
+{
+    var g = new Garden();
+    var rng = new Random(3);
+    for (int i = 0; i < 60; i++) Flowers.Plant(g, "prestekrage", fri, rng);
+    True(g.Flowers.All(f => f.X >= 0 && f.X <= 1 && f.Y >= 0 && f.Y <= 1), "innenfor");
+    True(g.Flowers.Count(f => f.X < 0.5) > 15 && g.Flowers.Count(f => f.X >= 0.5) > 15, "begge sider");
+});
+Test("eldre datafil uten eng kan lastes", () =>
+{
+    var path = Path.Combine(Path.GetTempPath(), "fokus-old-" + Guid.NewGuid() + ".json");
+    File.WriteAllText(path, "{\"version\":1,\"history\":[],\"lists\":[]}");
+    var d = new Store(path).Load();
+    True(d.Garden != null && !d.Garden.Initialized, "skal migreres");
+    File.Delete(path);
+});
+
 Console.WriteLine($"\n{passed} bestått, {failed} feilet");
 return failed == 0 ? 0 : 1;
 

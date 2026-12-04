@@ -25,7 +25,7 @@ public static class Installer
     private static string StartMenuShortcut =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "Fokus.lnk");
 
-    public static int Install()
+    public static int Install(int? keepPid = null)
     {
         var self = Environment.ProcessPath!;
         var paths = Paths.Windows();
@@ -33,10 +33,11 @@ public static class Installer
         {
             // 1. Stopp en eventuell gammel vakt
             Platform.RunHidden("schtasks", $"/End /TN \"{TaskName}\"");
-            KillInstalledProcesses();
+            KillInstalledProcesses(keepPid);
 
             // 2. Kopier programmet
             Directory.CreateDirectory(InstallDir);
+            foreach (var old in Directory.GetFiles(InstallDir, "*.gammel")) { try { File.Delete(old); } catch { } }
             if (!SamePath(self, InstalledExe)) CopyWithRetry(self, InstalledExe);
 
             // 3. Datamappe som bare admin og SYSTEM kan skrive til
@@ -95,6 +96,7 @@ public static class Installer
 
         try { Guard.CleanHosts(paths.HostsFile); } catch { }
         try { File.Delete(StartMenuShortcut); } catch { }
+        try { using var run = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", writable: true); run?.DeleteValue("Fokus", false); } catch { }
         try { Registry.LocalMachine.DeleteSubKeyTree(UninstallKey, throwOnMissingSubKey: false); } catch { }
         if (deleteData) { try { Directory.Delete(paths.DataDir, recursive: true); } catch { } }
 
@@ -124,7 +126,7 @@ public static class Installer
 
     // ------------------------------------------------------------------ Hjelpere
 
-    private static void KillInstalledProcesses()
+    private static void KillInstalledProcesses(int? keepPid = null)
     {
         foreach (var p in Process.GetProcessesByName("Fokus"))
         {
@@ -132,7 +134,7 @@ public static class Installer
             {
                 try
                 {
-                    if (p.Id == Environment.ProcessId) continue;
+                    if (p.Id == Environment.ProcessId || p.Id == keepPid) continue;
                     // Vakten (SYSTEM) kan vi ikke lese stien til – den skal drepes.
                     // Andre Fokus-prosesser (f.eks. den som startet oss) får leve hvis de kjører fra et annet sted.
                     string? path = null;
@@ -151,7 +153,15 @@ public static class Installer
         for (int i = 0; ; i++)
         {
             try { File.Copy(from, to, overwrite: true); return; }
-            catch (IOException) when (i < 10) { Thread.Sleep(500); }
+            catch (IOException) when (i < 6)
+            {
+                // En kjørende exe kan ikke overskrives, men den kan gis nytt navn
+                if (File.Exists(to))
+                {
+                    try { File.Move(to, to + "." + DateTime.Now.Ticks + ".gammel"); continue; } catch { }
+                }
+                Thread.Sleep(500);
+            }
         }
     }
 

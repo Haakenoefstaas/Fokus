@@ -38,6 +38,7 @@ public class Store(string path)
             var data = JsonSerializer.Deserialize<FokusData>(text, Json.Options) ?? FokusData.CreateDefault();
             data.Progress ??= new Progress();
             data.Settings ??= new Settings();
+            data.Garden ??= new Garden();
             return data;
         }
         catch (Exception)

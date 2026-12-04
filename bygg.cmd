@@ -25,7 +25,7 @@ if errorlevel 1 (
 
 echo.
 echo  Lager Fokus.exe ...
-dotnet publish src\Fokus -c Release -r win-x64 --self-contained true ^
+dotnet publish src\Fokus\Fokus.csproj -c Release -r win-x64 --self-contained true ^
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true ^
   -p:EnableCompressionInSingleFile=true -p:DebugType=none -o ferdig
 if errorlevel 1 (

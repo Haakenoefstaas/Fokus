@@ -12,6 +12,8 @@ public class GameStats
     public int TotalMinutes { get; init; }
     public int CurrentStreak { get; init; }
     public int LongestStreak { get; init; }
+    public int FlowerCount { get; init; }
+    public int DiscoveredCount { get; init; }
 }
 
 /// <summary>Spill-laget: XP, nivåer, mynter, streaks og prestasjoner.</summary>
@@ -30,6 +32,9 @@ public static class Game
 
     /// <summary>1 mynt per 5 minutter. Mynter skal brukes i basebyggingen senere.</summary>
     public static int CoinsFor(int minutes) => minutes / 5;
+
+    public static int TotalXp(FokusData d) => d.History.Where(r => r.Completed).Sum(r => r.Xp);
+    public static int CoinBalance(FokusData d) => d.History.Where(r => r.Completed).Sum(r => r.Coins) - d.Progress.CoinsSpent;
 
     // ------------------------------------------------------------------ Nivåer
 
@@ -98,6 +103,8 @@ public static class Game
             TotalMinutes = completed.Sum(r => r.FocusMinutes),
             CurrentStreak = cur,
             LongestStreak = longest,
+            FlowerCount = data.Garden?.Flowers.Count(f => !f.Wilted) ?? 0,
+            DiscoveredCount = data.Garden?.Discovered.Count ?? 0,
         };
     }
 
@@ -132,6 +139,12 @@ public static class Game
         new("nattugle", "🦉", "Nattugle", "Fullfør en økt som starter etter kl. 22", s => s.Completed.Any(r => r.Start.Hour >= 22)),
         new("helgekriger", "⚔️", "Helgekriger", "Fokuser både lørdag og søndag i samme helg",
             s => s.DailyMinutes.Keys.Any(d => d.DayOfWeek == DayOfWeek.Saturday && s.DailyMinutes.ContainsKey(d.AddDays(1)))),
+
+        new("forste-funn", "🔍", "Oppdager", "Oppdag din første nye blomsterart", s => s.DiscoveredCount > Flowers.Starters.Length),
+        new("botaniker", "🌿", "Botaniker", "Oppdag 10 blomsterarter", s => s.DiscoveredCount >= 10),
+        new("herbarium", "📖", "Komplett herbarium", "Oppdag alle artene", s => s.DiscoveredCount >= Flowers.Catalog.Count),
+        new("blomster-100", "🌼", "Blomstrende", "100 blomster på engen", s => s.FlowerCount >= 100),
+        new("blomster-500", "🌺", "Et hav av blomster", "500 blomster på engen", s => s.FlowerCount >= 500),
     };
 
     /// <summary>Låser opp prestasjoner som nå er oppnådd, og returnerer de nye.</summary>

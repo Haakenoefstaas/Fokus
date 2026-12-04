@@ -89,6 +89,7 @@ public class ApiServer(Guard guard)
             return path switch
             {
                 "/api/state" => guard.Read(e => StateBuilder.Build(e, guard)),
+                "/api/status" => guard.Read(StateBuilder.Status),
                 "/api/processes" => Platform.UserProcesses(),
                 _ => throw new FokusException("Ukjent adresse."),
             };
@@ -121,6 +122,7 @@ public class ApiServer(Guard guard)
             "/api/schedules/skip" => Ok(e => e.SkipNext(Body<IdRequest>().Id)),
             "/api/schedules/unskip" => Ok(e => e.UnskipNext(Body<IdRequest>().Id)),
             "/api/settings" => Ok(e => e.UpdateSettings(Body<Settings>())),
+            "/api/garden/discover" => Ok(e => e.DiscoverFlower(Body<IdRequest>().Id)),
             _ => throw new FokusException("Ukjent adresse."),
         };
     }
