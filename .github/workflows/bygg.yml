@@ -1,11 +1,13 @@
 # Bygger Fokus.exe på Windows hver gang det pushes.
-# Pusher du en tag som v0.2.1, lages også en utgivelse som appen kan oppdatere seg til.
+# Når du publiserer en utgivelse på GitHub (Releases → Draft a new release, tag f.eks. v0.2.1),
+# bygges den versjonen og Fokus.exe legges ved – så oppdaterer appene seg selv.
 name: Bygg Fokus
 
 on:
   push:
     branches: ['**']
-    tags: ['v*']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +26,8 @@ jobs:
         id: ver
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then echo "version=${GITHUB_REF_NAME#v}" >> $GITHUB_OUTPUT; else echo "version=" >> $GITHUB_OUTPUT; fi
+          TAG="${{ github.event.release.tag_name }}"
+          if [[ -n "$TAG" ]]; then echo "version=${TAG#v}" >> $GITHUB_OUTPUT; else echo "version=" >> $GITHUB_OUTPUT; fi
 
       - name: Tester
         run: dotnet run --project tests/Fokus.Tests -c Release
@@ -42,11 +45,9 @@ jobs:
           name: Fokus
           path: ferdig/Fokus.exe
 
-      - name: Lag utgivelse
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Legg Fokus.exe ved utgivelsen
+        if: github.event_name == 'release'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          NOTES="$(git tag -l --format='%(contents)' "$GITHUB_REF_NAME")"
-          gh release create "$GITHUB_REF_NAME" ferdig/Fokus.exe --title "Fokus $GITHUB_REF_NAME" --notes "${NOTES:-Ny versjon av Fokus.}"
+        run: gh release upload "${{ github.event.release.tag_name }}" ferdig/Fokus.exe --clobber --repo "$GITHUB_REPOSITORY"

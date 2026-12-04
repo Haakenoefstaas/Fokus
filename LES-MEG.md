@@ -49,7 +49,7 @@ tests/              Tester for kjernen
 - **Tester:** `dotnet run --project tests/Fokus.Tests`
 - **Prøv grensesnittet:** `utvikle.cmd`, og åpne lenken den skriver ut, i nettleseren. Den bruker en egen datamappe og en falsk hosts-fil.
 - **Bygg exe lokalt:** `bygg.cmd` → `ferdig\Fokus.exe`
-- **Lag en ny versjon:** Push en tag, f.eks. `git tag v0.2.1 -m "Hva som er nytt" && git push --tags`. GitHub bygger og publiserer utgivelsen, og appene oppdaterer seg.
+- **Lag en ny versjon:** Øk `Version` i `Directory.Build.props`, og publiser en utgivelse på GitHub (*Releases → Draft a new release*, tag f.eks. `v0.2.1`). GitHub bygger den og legger ved `Fokus.exe`, og appene oppdaterer seg.
 - **Ny blomst:** Legg arten til i `Flowers.Catalog` (navn, pris, nivå) og utseendet i `ART` i `meadow.js`.
 - **Ny prestasjon:** Én linje i `Game.Achievements`.
 
