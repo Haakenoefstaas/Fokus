@@ -47,6 +47,10 @@ extension/          Nettleserutvidelsen (Chrome/Edge). Pakkes inn i Fokus.exe og
 tests/              Tester for kjernen
 ```
 
+## Veien videre
+
+Ideer og neste steg står i [VEIKART.md](VEIKART.md).
+
 ## Utvikle
 
 - **Tester:** `dotnet run --project tests/Fokus.Tests`
