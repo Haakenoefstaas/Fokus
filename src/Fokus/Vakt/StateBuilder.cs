@@ -1,0 +1,84 @@
+using Fokus.Core;
+
+namespace Fokus.Vakt;
+
+/// <summary>Setter sammen alt appen trenger å vise, i ett JSON-objekt.</summary>
+public static class StateBuilder
+{
+    public static object Build(Engine e, Guard guard)
+    {
+        var now = e.Clock.Now;
+        var d = e.Data;
+        var block = e.ComputeBlock(now);
+        var stats = Game.StatsFor(d, now);
+        var xpTotal = stats.Completed.Sum(r => r.Xp);
+        var coinsEarned = stats.Completed.Sum(r => r.Coins);
+        var today = DateOnly.FromDateTime(now);
+        var weekStart = today.AddDays(-(((int)today.DayOfWeek + 6) % 7)); // mandag
+
+        var s = d.ActiveSession;
+        object? session = s == null ? null : new
+        {
+            s.Id, s.Kind, s.Name, s.Start, s.PlannedEnd, s.Strict, s.ListIds, s.BlockAttempts, s.AttemptsByApp,
+            pausedMinutes = (int)(s.PausedSeconds / 60),
+        };
+
+        var schedules = d.Schedules.Select(x =>
+        {
+            ScheduleWindow? active = null, next = null;
+            try { active = Engine.WindowAt(x, now); next = Engine.NextWindow(x, now); } catch { }
+            var skippedNow = active != null && d.SkippedWindows.Contains(active.Key);
+            var skippedNext = next != null && d.SkippedWindows.Contains(next.Key);
+            return new
+            {
+                x.Id, x.Name, x.Enabled, x.Days, x.Start, x.End, x.ListIds, x.Strict,
+                activeNow = active != null && !skippedNow,
+                activeUntil = active?.End,
+                skippedNow,
+                next = next == null ? null : new { start = next.Start, end = next.End, skipped = skippedNext },
+            };
+        }).ToList();
+
+        var daily = new List<object>();
+        for (int i = 139; i >= 0; i--)
+        {
+            var day = today.AddDays(-i);
+            daily.Add(new { date = day.ToString("yyyy-MM-dd"), minutes = stats.DailyMinutes.GetValueOrDefault(day) });
+        }
+
+        return new
+        {
+            now,
+            version = Guard.Version,
+            dev = guard.Paths.Dev,
+            block = new { block.Active, block.Until, block.Strict, block.Apps, block.Sites },
+            session,
+            level = Game.LevelFor(xpTotal),
+            progress = new
+            {
+                coins = coinsEarned - d.Progress.CoinsSpent,
+                coinsEarned,
+                streak = stats.CurrentStreak,
+                longestStreak = stats.LongestStreak,
+                todayMinutes = stats.DailyMinutes.GetValueOrDefault(today),
+                weekMinutes = stats.DailyMinutes.Where(kv => kv.Key >= weekStart).Sum(kv => kv.Value),
+                dailyGoal = d.Settings.DailyGoalMinutes,
+                totalMinutes = stats.TotalMinutes,
+                totalSessions = stats.Completed.Count,
+                abortedSessions = d.History.Count(r => !r.Completed),
+                streakSafeToday = stats.DailyMinutes.GetValueOrDefault(today) >= d.Settings.DailyGoalMinutes,
+            },
+            lists = d.Lists,
+            schedules,
+            settings = d.Settings,
+            history = d.History.AsEnumerable().Reverse().Take(60),
+            daily,
+            achievements = Game.Achievements.Select(a => new
+            {
+                a.Id, a.Icon, a.Name, a.Description,
+                unlockedAt = d.Progress.Achievements.TryGetValue(a.Id, out var at) ? at : (DateTime?)null,
+            }),
+            events = d.Events.AsEnumerable().Reverse().Take(25),
+        };
+    }
+}

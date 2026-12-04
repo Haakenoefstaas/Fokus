@@ -1,0 +1,27 @@
+# Bygger Fokus.exe automatisk på GitHub hver gang du pusher.
+# Last ned resultatet under «Actions» → siste kjøring → «Artifacts».
+name: Bygg Fokus
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  bygg:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Tester
+        run: dotnet run --project tests/Fokus.Tests -c Release
+      - name: Publiser
+        run: >
+          dotnet publish src/Fokus -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:EnableCompressionInSingleFile=true -p:DebugType=none -o ferdig
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fokus
+          path: ferdig/Fokus.exe
