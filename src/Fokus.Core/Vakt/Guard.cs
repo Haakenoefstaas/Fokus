@@ -20,6 +20,8 @@ public class Guard
     private string? _lastHostsError;
 
     public string Token { get; private set; } = "";
+    public DateTime ExtensionSeen { get; set; }
+    private readonly Dictionary<string, DateTime> _siteAttempts = new();
     public Paths Paths => _paths;
     public static string Version => typeof(Guard).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
@@ -113,6 +115,21 @@ public class Guard
         }
         _wake.Set();
         return result;
+    }
+
+    /// <summary>Nettleserutvidelsen meldte at en blokkert nettside ble forsøkt åpnet.</summary>
+    public void RegisterSiteAttempt(string site)
+    {
+        lock (_gate)
+        {
+            if (_engine.Data.ActiveSession == null) return;
+            if (!_engine.ComputeBlock(DateTime.Now).Sites.Contains(site, StringComparer.OrdinalIgnoreCase)) return;
+            // samme side flere ganger på rad (f.eks. oppdatering) teller bare én gang
+            if (_siteAttempts.TryGetValue(site, out var last) && DateTime.Now - last < TimeSpan.FromSeconds(20)) return;
+            _siteAttempts[site] = DateTime.Now;
+            _engine.RegisterBlockAttempt(site);
+            Save();
+        }
     }
 
     public T Read<T>(Func<Engine, T> read)

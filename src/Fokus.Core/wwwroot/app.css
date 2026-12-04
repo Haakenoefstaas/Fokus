@@ -467,3 +467,13 @@ button.day.on { background: var(--accent); color: var(--accent-ink); border-colo
   .nav-item .badge, .nav-foot { display: none; }
   .focus-wrap, .stat-top { grid-template-columns: 1fr; }
 }
+
+/* Nettleserutvidelse */
+.ext-steps { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+.ext-step { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); }
+.ext-step b { color: var(--text); font-weight: 600; }
+.ext-step .btn { margin-left: 4px; }
+.ext-n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: var(--accent-soft); color: var(--accent); flex: none; }
+.ext-card { align-items: flex-start; }
+.ext-card .s-ico { margin-top: 2px; }
+code { font-family: Consolas, monospace; font-size: 12px; background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 4px; }

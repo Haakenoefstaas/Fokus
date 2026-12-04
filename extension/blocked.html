@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="no">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blokkert av Fokus</title>
+  <link rel="icon" href="icon32.png">
+  <link rel="stylesheet" href="fokus.css">
+</head>
+<body class="blocked">
+  <div id="bg"></div>
+  <div id="scrim"></div>
+  <main class="card" id="card">
+    <div class="brand"><img src="icon32.png" alt="">Fokus</div>
+    <div class="eyebrow" id="eyebrow">Blokkert</div>
+    <h1 id="title">Denne siden kan vente.</h1>
+    <p class="sub" id="sub"></p>
+    <div class="timer" id="timer"></div>
+    <div class="bar" id="barwrap"><div id="bar"></div></div>
+    <div class="facts" id="facts"></div>
+    <p class="quote" id="quote"></p>
+    <div class="actions">
+      <button class="btn" id="back">Gå tilbake</button>
+      <button class="btn accent" id="go" hidden></button>
+    </div>
+  </main>
+  <script src="meadow.js"></script>
+  <script src="blocked.js"></script>
+</body>
+</html>

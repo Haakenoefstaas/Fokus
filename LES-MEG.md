@@ -19,6 +19,7 @@ Et fokussenter for Windows. Fokus blokkerer apper og nettsider mens du jobber. H
 | **Blokkering** | Ferdige lister med ett klikk (sosiale medier, video, spill, nyheter, shopping, meldinger), eller dine egne. |
 | **Streng modus** | Kan ikke avbrytes, forkortes eller avinstalleres mens den pågår. Gir +20 % XP og større sjanse for sjeldne blomster. |
 | **Spillet** | XP og nivåer, streaks for dagsmålet, 24 prestasjoner og mynter. Avbrutte økter gir ingenting og etterlater en visnet blomst. |
+| **Nettleserutvidelse** | For Chrome og Edge. Blokkerte nettsider viser en egen Fokus-side med nedtelling og engen din i stedet for «ingen internettforbindelse», og forsøkene telles. Oppsett: *Innstillinger → Nettleserutvidelse*. |
 | **I bakgrunnen** | Lukker du vinduet, legger Fokus seg ved klokka og varsler når økter starter og slutter. Den kan også starte sammen med Windows. |
 
 ## Slik er det bygd
@@ -41,6 +42,8 @@ src/
     wwwroot/          Grensesnittet: app.js, app.css, meadow.js (all kunst tegnes her)
   Fokus/            Windows-appen: vindu, installering, oppdatering
   Fokus.Dev/        Kjør vakten lokalt uten admin, for utvikling
+extension/          Nettleserutvidelsen (Chrome/Edge). Pakkes inn i Fokus.exe og legges i
+                    C:\Program Files\Fokus\Nettleserutvidelse ved installering.
 tests/              Tester for kjernen
 ```
 
@@ -52,6 +55,7 @@ tests/              Tester for kjernen
 - **Lag en ny versjon:** Øk `Version` i `Directory.Build.props` og push til `main`. GitHub bygger, tester og publiserer utgivelsen `v0.2.1` med `Fokus.exe` automatisk, og appene tilbyr oppdateringen. Pushes uten ny versjon bygges og testes, men publiseres ikke.
 - **Ny blomst:** Legg arten til i `Flowers.Catalog` (navn, pris, nivå) og utseendet i `ART` i `meadow.js`.
 - **Ny prestasjon:** Én linje i `Game.Achievements`.
+- **Teste utvidelsen:** `dotnet run --project src/Fokus.Dev -- --utvidelse ut-mappe` legger ut utvidelsen (med `meadow.js`), som kan lastes inn upakket. Husk «Last inn på nytt» på utvidelsessiden etter endringer.
 
 ## Verdt å vite
 

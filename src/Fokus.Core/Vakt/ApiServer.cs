@@ -57,6 +57,17 @@ public class ApiServer(Guard guard)
                 if (path == "/api/ping") { Send(res, 200, new { ok = true, version = Guard.Version }); return; }
 
                 var origin = req.Headers["Origin"];
+                bool fromExtension = origin != null && (origin.StartsWith("chrome-extension://", StringComparison.Ordinal) || origin.StartsWith("extension://", StringComparison.Ordinal));
+
+                // Nettleserutvidelsen får bare lese hva som er blokkert og melde fra om forsøk.
+                // Den egne headeren gjør at vanlige nettsider ikke kan sende slike forespørsler.
+                if (path.StartsWith("/api/extension", StringComparison.Ordinal))
+                {
+                    if (req.Headers["X-Fokus-Ext"] != "1" || (origin != null && !fromExtension)) { Send(res, 403, new { error = "Forbudt" }); return; }
+                    Send(res, 200, ExtensionRoute(req.HttpMethod, path, req));
+                    return;
+                }
+
                 if (origin != null && origin != $"http://127.0.0.1:{guard.Paths.Port}") { Send(res, 403, new { error = "Forbudt" }); return; }
                 if (!TokenOk(req.Headers["X-Fokus-Token"])) { Send(res, 401, new { error = "Ugyldig nøkkel. Åpne Fokus på nytt." }); return; }
 
@@ -127,6 +138,22 @@ public class ApiServer(Guard guard)
         };
     }
 
+    private object ExtensionRoute(string method, string path, HttpListenerRequest req)
+    {
+        guard.ExtensionSeen = DateTime.Now;
+        if (method == "GET" && path == "/api/extension") return guard.Read(StateBuilder.Extension);
+        if (method == "POST" && path == "/api/extension/attempt")
+        {
+            using var reader = new StreamReader(req.InputStream, Encoding.UTF8);
+            var body = JsonSerializer.Deserialize<SiteRequest>(reader.ReadToEnd(), Json.Options);
+            var site = HostsFile.NormalizeDomain(body?.Site ?? "");
+            if (site.Length > 0) guard.RegisterSiteAttempt(site);
+            return new { ok = true };
+        }
+        throw new FokusException("Ukjent adresse.");
+    }
+
+    private record SiteRequest(string? Site);
     private record StartRequest(int Minutes, List<string>? ListIds, bool Strict, string? Name);
     private record MinutesRequest(int Minutes);
     private record IdRequest(string Id);

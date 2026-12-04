@@ -486,6 +486,10 @@
   // ================================================================== Blokkering
   function viewLists() {
     return `${head('Blokkering', 'Grupper av apper og nettsider som blokkeres under øktene dine.')}
+      ${S.extensionConnected ? '' : `<div class="setting click" data-action="goto" data-view="innstillinger" style="margin-bottom:18px">
+        <span class="s-ico">${icon('globe')}</span>
+        <div class="s-text"><div class="s-title">Få en egen blokkeringsside i nettleseren</div><div class="s-desc">Installer Fokus-utvidelsen for Chrome eller Edge – tar ett minutt.</div></div>
+        ${icon('chevron', 'faint')}</div>`}
       <div class="section-title" style="margin-top:0">Ferdige lister</div>
       <div class="preset-grid">
         ${PRESETS.map((p, i) => `<button class="preset" data-action="preset-list" data-i="${i}">${icon(p.icon)}${esc(p.key)}${icon('plus')}</button>`).join('')}
@@ -771,8 +775,28 @@
         `<span class="switch"><input type="checkbox" id="s-autostart" ${host$.autostart ? 'checked' : ''}><span class="knob"></span></span>`) : ''}
       ${isApp ? setting('download', 'Oppdateringer', host$.updateState || (host$.update ? `Versjon ${esc(host$.update)} er klar.` : `Installert versjon: ${esc(host$.version || S.version)}`),
         host$.update ? `<button class="btn accent" data-action="update-install">Oppdater nå</button>` : `<button class="btn" data-action="update-check">Se etter oppdateringer</button>`) : ''}
+      <div class="section-title">Nettleserutvidelse</div>
+      ${extensionCard()}
+
       ${setting('info', 'Om Fokus', `Versjon ${esc(S.version)}${S.dev ? ' (utviklermodus)' : ''}. Vakten kjører i bakgrunnen, så blokkeringen fortsetter selv om vinduet er lukket. Data ligger i C:\\ProgramData\\Fokus.`, '')}
       ${setting('trash', 'Avinstaller', 'Gjøres fra Windows: Innstillinger → Apper → Fokus. Du velger selv om historikken skal beholdes.', '')}`;
+  }
+
+  function extensionCard() {
+    const ok = S.extensionConnected;
+    const step = (n, text, btns = '') => `<div class="ext-step"><span class="ext-n">${n}</span><span class="spacer">${text}</span>${btns}</div>`;
+    return `<div class="setting ext-card">
+      <span class="s-ico">${icon('globe')}</span>
+      <div class="s-text">
+        <div class="s-title">Fokus i Chrome og Edge ${ok ? `<span class="tag live" style="margin-left:6px">${icon('check')}Tilkoblet</span>` : ''}</div>
+        <div class="s-desc">Viser en egen Fokus-side med engen din når en blokkert nettside åpnes – i stedet for «ingen internettforbindelse» – og teller forsøkene.</div>
+        ${ok ? '' : `<div class="ext-steps">
+          ${step(1, 'Åpne utvidelsessiden i nettleseren din', isApp ? `<button class="btn sm" data-action="ext-open" data-b="chrome">Chrome</button><button class="btn sm" data-action="ext-open" data-b="edge">Edge</button>` : '<code>chrome://extensions</code>')}
+          ${step(2, 'Slå på <b>Utviklermodus</b>')}
+          ${step(3, 'Trykk <b>Last inn upakket</b> og velg Fokus-mappen', isApp ? `<button class="btn sm" data-action="ext-copy">Kopier mappesti</button><button class="btn sm" data-action="ext-folder">Vis mappen</button>` : '<code>C:\\Program Files\\Fokus\\Nettleserutvidelse</code>')}
+        </div>`}
+      </div>
+    </div>`;
   }
 
   const VIEWS = { hjem: viewHome, eng: viewMeadow, lister: viewLists, plan: viewPlan, fremgang: viewProgress, innstillinger: viewSettings };
@@ -1006,6 +1030,10 @@
     skip: (el) => act('schedules/skip', { id: el.dataset.id }, 'Hoppes over'),
     unskip: (el) => act('schedules/unskip', { id: el.dataset.id }),
 
+    'ext-open': (el) => host('ext-open:' + el.dataset.b),
+    'ext-copy': () => host('ext-copy'),
+    'ext-folder': () => host('ext-folder'),
+
     'update-check': () => { host$.updateState = 'Ser etter oppdateringer …'; host('update-check'); render(true); },
     'update-install': () => confirmModal(`Oppdatere til ${esc(host$.update)}?`, 'Fokus lastes ned fra GitHub og installeres. Windows spør om administratortilgang, og appen starter på nytt. Historikken din beholdes.', 'Oppdater', 'update-go'),
     'update-go': () => { closeModal(); host('update-install'); },
@@ -1125,6 +1153,7 @@
           : '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>';
         return;
       }
+      if (kind === 'ext' && arg === 'copied') { toast('Mappestien er kopiert. Lim den inn i mappevelgeren (Ctrl+V).'); return; }
       if (kind === 'autostart') host$.autostart = arg === '1';
       if (kind === 'version') host$.version = arg;
       if (kind === 'update') {

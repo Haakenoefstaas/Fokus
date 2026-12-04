@@ -172,8 +172,32 @@ public sealed class AppWindow : Form
             case "close": Close(); break;
             case "autostart": SetAutostart(arg == "1"); Post("autostart:" + (AutostartEnabled() ? "1" : "0")); break;
             case "update-check": _ = CheckForUpdateAsync(silent: false); break;
+            case "ext-folder":
+                try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Installer.ExtensionDir}\"") { UseShellExecute = true }); } catch { }
+                break;
+            case "ext-copy":
+                try { Clipboard.SetText(Installer.ExtensionDir); Post("ext:copied"); } catch { }
+                break;
+            case "ext-open":
+                OpenExtensionsPage(arg);
+                break;
             case "update-install": _ = InstallUpdateAsync(); break;
         }
+    }
+
+    // ------------------------------------------------------------------ Nettleserutvidelsen
+
+    private static void OpenExtensionsPage(string browser)
+    {
+        string pf = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        string pf86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string[] paths = browser == "edge"
+            ? new[] { Path.Combine(pf86, @"Microsoft\Edge\Application\msedge.exe"), Path.Combine(pf, @"Microsoft\Edge\Application\msedge.exe") }
+            : new[] { Path.Combine(pf, @"Google\Chrome\Application\chrome.exe"), Path.Combine(pf86, @"Google\Chrome\Application\chrome.exe"), Path.Combine(local, @"Google\Chrome\Application\chrome.exe") };
+        var exe = paths.FirstOrDefault(File.Exists);
+        if (exe == null) { Native.Info(browser == "edge" ? "Fant ikke Microsoft Edge." : "Fant ikke Google Chrome."); return; }
+        try { Process.Start(new ProcessStartInfo(exe, browser == "edge" ? "edge://extensions" : "chrome://extensions") { UseShellExecute = false }); } catch { }
     }
 
     // ------------------------------------------------------------------ Oppgavelinje og varsler

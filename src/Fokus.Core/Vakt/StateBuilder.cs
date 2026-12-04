@@ -17,6 +17,34 @@ public static class StateBuilder
         };
     }
 
+    /// <summary>Det nettleserutvidelsen trenger: hva som er blokkert, og litt motivasjon til blokkeringssiden.</summary>
+    public static object Extension(Engine e)
+    {
+        var now = e.Clock.Now;
+        var block = e.ComputeBlock(now);
+        var s = e.Data.ActiveSession;
+        var stats = Game.StatsFor(e.Data, now);
+        int focused = s == null ? 0 : Math.Max(0, (int)((Min(now, s.PlannedEnd) - s.Start).TotalMinutes - s.PausedSeconds / 60));
+        int planned = s == null ? 0 : (int)Math.Round((s.PlannedEnd - s.Start).TotalMinutes - s.PausedSeconds / 60);
+        var flowers = e.Data.Garden.Flowers;
+        return new
+        {
+            active = block.Active,
+            block.Strict,
+            sites = block.Sites,
+            until = block.Until,
+            start = s?.Start,
+            name = s?.Name ?? (block.Active ? "Planlagt økt" : null),
+            focusedMinutes = focused,
+            flowersPending = s == null ? 0 : Flowers.CountFor(planned, s.BlockAttempts),
+            streak = stats.CurrentStreak,
+            flowerCount = stats.FlowerCount,
+            flowers = flowers.Count > 400 ? flowers.Skip(flowers.Count - 400) : flowers,
+        };
+    }
+
+    private static DateTime Min(DateTime a, DateTime b) => a < b ? a : b;
+
     public static object Build(Engine e, Guard guard)
     {
         var now = e.Clock.Now;
@@ -63,6 +91,7 @@ public static class StateBuilder
             now,
             version = Guard.Version,
             dev = guard.Paths.Dev,
+            extensionConnected = DateTime.Now - guard.ExtensionSeen < TimeSpan.FromMinutes(3),
             block = new { block.Active, block.Until, block.Strict, block.Apps, block.Sites },
             session,
             level = Game.LevelFor(xpTotal),

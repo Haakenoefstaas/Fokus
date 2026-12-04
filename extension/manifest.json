@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Fokus",
+  "version": "0.3.0",
+  "description": "Viser en egen side når Fokus blokkerer en nettside, og teller forsøkene dine.",
+  "icons": { "16": "icon16.png", "32": "icon32.png", "48": "icon48.png", "128": "icon128.png" },
+  "action": {
+    "default_title": "Fokus",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icon16.png", "32": "icon32.png" }
+  },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["declarativeNetRequest", "storage", "alarms", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "web_accessible_resources": [{ "resources": ["blocked.html"], "matches": ["<all_urls>"] }],
+  "minimum_chrome_version": "120"
+}

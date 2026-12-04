@@ -22,6 +22,7 @@ public static class Installer
     public static string InstallDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Fokus");
     public static string InstalledExe => Path.Combine(InstallDir, "Fokus.exe");
+    public static string ExtensionDir => Path.Combine(InstallDir, "Nettleserutvidelse");
     private static string StartMenuShortcut =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms), "Fokus.lnk");
 
@@ -39,6 +40,7 @@ public static class Installer
             Directory.CreateDirectory(InstallDir);
             foreach (var old in Directory.GetFiles(InstallDir, "*.gammel")) { try { File.Delete(old); } catch { } }
             if (!SamePath(self, InstalledExe)) CopyWithRetry(self, InstalledExe);
+            try { ExtensionFiles.WriteTo(ExtensionDir); } catch { /* ikke kritisk */ }
 
             // 3. Datamappe som bare admin og SYSTEM kan skrive til
             Directory.CreateDirectory(paths.DataDir);
