@@ -16,6 +16,10 @@ public static class Platform
         "powershell", "pwsh", "taskmgr", "searchhost", "startmenuexperiencehost", "shellexperiencehost",
         "runtimebroker", "securityhealthservice", "msmpeng", "fokus", "dotnet",
         "msedge", "msedgewebview2", // Fokus-vinduet kjører i Edge
+        // macOS
+        "launchd", "kernel_task", "WindowServer", "loginwindow", "Finder", "Dock", "SystemUIServer", "ControlCenter",
+        "NotificationCenter", "Spotlight", "coreaudiod", "fokus-vakt", "com.apple.WebKit.WebContent",
+        "com.apple.WebKit.Networking", "com.apple.WebKit.GPU",
     };
 
     public static bool IsProtected(string name) => Protected.Contains(name);
@@ -75,7 +79,19 @@ public static class Platform
                     if (IsProtected(name) || result.ContainsKey(name)) continue;
                     if (OperatingSystem.IsWindows() && p.SessionId == 0) continue;
                     string desc = "";
-                    try { desc = p.MainModule?.FileVersionInfo.FileDescription ?? ""; } catch { }
+                    if (OperatingSystem.IsMacOS())
+                    {
+                        // Bare ekte programmer (…/Navn.app/Contents/MacOS/…), ikke hundrevis av systemprosesser
+                        string? path = null;
+                        try { path = p.MainModule?.FileName; } catch { }
+                        var i = path?.IndexOf(".app/Contents/MacOS/", StringComparison.Ordinal) ?? -1;
+                        if (path == null || i < 0 || path.Contains("/System/", StringComparison.Ordinal)) continue;
+                        desc = Path.GetFileName(path[..i]);
+                    }
+                    else
+                    {
+                        try { desc = p.MainModule?.FileVersionInfo.FileDescription ?? ""; } catch { }
+                    }
                     result[name] = new ProcInfo(name, string.IsNullOrWhiteSpace(desc) ? name : desc.Trim());
                 }
                 catch { }
@@ -86,8 +102,12 @@ public static class Platform
 
     public static void FlushDns()
     {
-        if (!OperatingSystem.IsWindows()) return;
-        RunHidden("ipconfig", "/flushdns", 10_000);
+        if (OperatingSystem.IsWindows()) RunHidden("ipconfig", "/flushdns", 10_000);
+        else if (OperatingSystem.IsMacOS())
+        {
+            RunHidden("/usr/bin/dscacheutil", "-flushcache", 10_000);
+            RunHidden("/usr/bin/killall", "-HUP mDNSResponder", 10_000);
+        }
     }
 
     public static (int ExitCode, string Output) RunHidden(string file, string args, int timeoutMs = 30_000)

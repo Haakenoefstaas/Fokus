@@ -20,6 +20,16 @@ public class Paths
         HostsFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts"),
     };
 
+    /// <summary>macOS: vakten kjører som root via launchd. Bare root kan endre filene her.</summary>
+    public static Paths Mac() => new()
+    {
+        DataDir = "/Library/Application Support/Fokus",
+        HostsFile = "/etc/hosts",
+    };
+
+    /// <summary>Riktige stier for operativsystemet vakten kjører på.</summary>
+    public static Paths ForThisSystem() => OperatingSystem.IsMacOS() ? Mac() : Windows();
+
     /// <summary>Utviklermodus: alt i én mappe, med en falsk hosts-fil. Kan kjøres uten admin på alle OS.</summary>
     public static Paths Development(string dir, int port) => new()
     {

@@ -477,3 +477,13 @@ button.day.on { background: var(--accent); color: var(--accent-ink); border-colo
 .ext-card { align-items: flex-start; }
 .ext-card .s-ico { margin-top: 2px; }
 code { font-family: Consolas, monospace; font-size: 12px; background: rgba(255,255,255,.08); padding: 1px 6px; border-radius: 4px; }
+
+/* ------------------------------------------------------------------ macOS */
+body.mac { --tb-h: 28px; font-family: -apple-system, "SF Pro Text", var(--font); }
+body.mac h1, body.mac h2, body.mac h3, body.mac .greet, body.mac .dur-big, body.mac .ring-time, body.mac .big-num, body.mac .session-name {
+  font-family: -apple-system, "SF Pro Display", var(--font-display);
+}
+body.mac .tb-buttons, body.mac .tb-update, body.mac .tb-icon { display: none; }
+body.mac .tb-drag { justify-content: center; padding: 0 80px; }
+body.mac .tb-title { font-size: 13px; font-weight: 600; color: var(--text-2); }
+body.mac .nav-item { height: 32px; font-size: 13px; }

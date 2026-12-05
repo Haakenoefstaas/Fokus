@@ -18,6 +18,9 @@ permissions:
 jobs:
   bygg:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      release: ${{ steps.ver.outputs.release }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -77,3 +80,30 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" ferdig/Fokus.exe --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Mac-versjonen: Fokus.app (universal) i en DMG, bygget på en Mac hos GitHub
+  mac:
+    runs-on: macos-latest
+    needs: bygg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Verktøy
+        run: brew install create-dmg
+
+      - name: Bygg Fokus.app og Fokus.dmg
+        run: bash mac/build.sh "${{ needs.bygg.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fokus-mac
+          path: ferdig-mac/Fokus.dmg
+
+      - name: Legg Fokus.dmg ved utgivelsen
+        if: needs.bygg.outputs.release == 'true' || github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ needs.bygg.outputs.version }}" ferdig-mac/Fokus.dmg --clobber --repo "$GITHUB_REPOSITORY"

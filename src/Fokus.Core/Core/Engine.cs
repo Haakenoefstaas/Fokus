@@ -289,7 +289,7 @@ public class Engine(FokusData data, IClock clock)
         }
         if (rec.Completed)
         {
-            Log("done", $"«{rec.Name}» fullført: {minutes} min, +{rec.Xp} XP, +{rec.Coins} mynter, {rec.FlowersPlanted} nye blomster");
+            Log("done", $"«{rec.Name}» fullført: {minutes} min, +{rec.Xp} XP, +{rec.Coins} mynter, {rec.FlowersPlanted} {(rec.FlowersPlanted == 1 ? "ny blomst" : "nye blomster")}");
             newAchievements.AddRange(Game.UnlockNew(Data, end));
             foreach (var a in newAchievements) Log("achievement", $"Prestasjon låst opp: {a.Icon} {a.Name}");
         }

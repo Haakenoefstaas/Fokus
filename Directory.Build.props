@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Én versjon for hele Fokus. GitHub-bygget overstyrer den fra taggen (v0.2.1 → 0.2.1). -->
-    <Version Condition="'$(Version)' == ''">0.3.0</Version>
+    <Version Condition="'$(Version)' == ''">0.4.0</Version>
     <Product>Fokus</Product>
     <Company>Fokus</Company>
     <LangVersion>latest</LangVersion>
