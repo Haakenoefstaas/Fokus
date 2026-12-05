@@ -18,6 +18,9 @@ permissions:
 jobs:
   bygg:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      release: ${{ steps.ver.outputs.release }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -77,3 +80,48 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${{ github.event.release.tag_name }}" ferdig/Fokus.exe --clobber --repo "$GITHUB_REPOSITORY"
+
+  # Mac-versjonen: Fokus.app (universal) i en DMG, bygget på en Mac hos GitHub
+  mac:
+    runs-on: macos-latest
+    needs: bygg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Verktøy
+        run: brew install create-dmg
+
+      - name: Bygg Fokus.app og Fokus.dmg
+        run: bash mac/build.sh "${{ needs.bygg.outputs.version }}"
+
+      - name: Røyktest av vakten (installer, blokker, avinstaller)
+        run: |
+          RES="$PWD/ferdig-mac/Fokus.app/Contents/Resources"
+          sudo bash "$RES/install.sh" "$RES" "${{ needs.bygg.outputs.version }}"
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:47615/api/ping && break; sleep 1; done
+          curl -sf http://127.0.0.1:47615/api/ping
+          TOKEN="$(cat '/Library/Application Support/Fokus/token.txt')"
+          LIST="$(curl -sf -H "X-Fokus-Token: $TOKEN" http://127.0.0.1:47615/api/state | python3 -c 'import sys,json; print(json.load(sys.stdin)["lists"][0]["id"])')"
+          curl -sf -H "X-Fokus-Token: $TOKEN" -H 'Content-Type: application/json' \
+            -d "{\"minutes\":5,\"listIds\":[\"$LIST\"],\"strict\":false,\"name\":\"Test\"}" http://127.0.0.1:47615/api/session/start > /dev/null
+          sleep 4
+          grep -q "0.0.0.0 youtube.com" /etc/hosts && echo "✓ youtube.com er blokkert i /etc/hosts"
+          ls "/Library/Application Support/Fokus/Nettleserutvidelse/manifest.json"
+          curl -sf -H "X-Fokus-Ext: 1" http://127.0.0.1:47615/api/extension | head -c 160; echo
+          sudo bash "$RES/uninstall.sh" slett
+          if grep -q "FOKUS" /etc/hosts; then echo "hosts-filen ble ikke ryddet"; exit 1; fi
+          echo "✓ avinstallert og ryddet"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fokus-mac
+          path: ferdig-mac/Fokus.dmg
+
+      - name: Legg Fokus.dmg ved utgivelsen
+        if: needs.bygg.outputs.release == 'true' || github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "v${{ needs.bygg.outputs.version }}" ferdig-mac/Fokus.dmg --clobber --repo "$GITHUB_REPOSITORY"

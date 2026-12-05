@@ -91,6 +91,7 @@ public static class StateBuilder
             now,
             version = Guard.Version,
             dev = guard.Paths.Dev,
+            platform = OperatingSystem.IsMacOS() ? "mac" : OperatingSystem.IsWindows() ? "windows" : "other",
             extensionConnected = DateTime.Now - guard.ExtensionSeen < TimeSpan.FromMinutes(3),
             block = new { block.Active, block.Until, block.Strict, block.Apps, block.Sites },
             session,

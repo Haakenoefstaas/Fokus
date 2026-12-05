@@ -1,12 +1,22 @@
 # 🌱 Fokus
 
-Et fokussenter for Windows. Fokus blokkerer apper og nettsider mens du jobber. Hver fullførte økt får det til å vokse blomster på din egen blomstereng.
+Et fokussenter for Windows og Mac. Fokus blokkerer apper og nettsider mens du jobber. Hver fullførte økt får det til å vokse blomster på din egen blomstereng.
 
 ## Installere og oppdatere
 
 **Første gang:** Last ned `Fokus.exe` fra siste utgivelse under [Releases](../../releases/latest) og dobbeltklikk den. Fokus installerer seg selv i `C:\Program Files\Fokus` (Windows spør om admin-tilgang) og havner i startmenyen.
 
 **Oppdateringer:** Fokus ser selv etter nye versjoner på GitHub. Når det finnes en, dukker «Oppdater til x.y.z» opp i tittellinjen, og ett klikk laster den ned og installerer den. Historikken, engen og innstillingene beholdes.
+
+### Mac
+
+Last ned `Fokus.dmg` fra siste utgivelse, åpne den og dra Fokus til Programmer-mappen. Fokus er ikke notarisert hos Apple (det koster 99 dollar i året), så første gang må du godkjenne den:
+
+1. Åpne Fokus. macOS sier at den ikke kan bekrefte appen. Trykk **Ferdig**.
+2. Gå til **Systeminnstillinger → Personvern og sikkerhet**, bla ned og trykk **Åpne likevel**.
+3. Fokus ber om passordet ditt for å installere bakgrunnstjenesten som gjør blokkeringen.
+
+Fokus legger seg i menylinjen med nedtelling under økter. Avinstaller via **Fokus → Avinstaller Fokus …** i menylinjen.
 
 ## Hva den kan
 
@@ -41,9 +51,12 @@ src/
     Vakt/             Bakgrunnsvakten og det lokale API-et
     wwwroot/          Grensesnittet: app.js, app.css, meadow.js (all kunst tegnes her)
   Fokus/            Windows-appen: vindu, installering, oppdatering
+  Fokus.Daemon/     Vakten for macOS (kjører som root via launchd)
   Fokus.Dev/        Kjør vakten lokalt uten admin, for utvikling
 extension/          Nettleserutvidelsen (Chrome/Edge). Pakkes inn i Fokus.exe og legges i
                     C:\Program Files\Fokus\Nettleserutvidelse ved installering.
+mac/                Mac-appen (Swift + WKWebView), installasjonsskript, ikon og DMG-bakgrunn.
+                    build.sh bygger Fokus.app og Fokus.dmg (kjøres automatisk på GitHub sin Mac).
 tests/              Tester for kjernen
 ```
 

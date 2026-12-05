@@ -113,9 +113,14 @@
   ];
 
   // ================================================================== Vert (Windows-appen) og API
-  const isApp = new URLSearchParams(location.search).has('app') && !!window.chrome?.webview;
+  // Vertsappen: WebView2 på Windows, WKWebView på Mac
+  const winHost = window.chrome?.webview;
+  const macHost = window.webkit?.messageHandlers?.fokus;
+  const isApp = new URLSearchParams(location.search).has('app') && !!(winHost || macHost);
+  const isMac = isApp && !!macHost;
   if (isApp) document.body.classList.add('app');
-  const host = (msg) => { if (isApp) window.chrome.webview.postMessage(msg); };
+  if (isMac) document.body.classList.add('mac');
+  const host = (msg) => { if (!isApp) return; if (winHost) winHost.postMessage(msg); else macHost.postMessage(msg); };
 
   let token = '';
   try {
@@ -771,15 +776,16 @@
       ${setting('meadow', 'Levende eng', 'Gress og blomster beveger seg i vinden. Slå av for å spare strøm på bærbar PC.', `<span class="switch"><input type="checkbox" id="s-animate" ${prefs.animate ? 'checked' : ''}><span class="knob"></span></span>`)}
 
       <div class="section-title">Generelt</div>
-      ${isApp ? setting('power', 'Start Fokus når Windows starter', 'Fokus legger seg ved klokka og varsler når økter starter og slutter.',
+      ${isApp ? setting('power', isMac ? 'Start Fokus ved innlogging' : 'Start Fokus når Windows starter',
+        isMac ? 'Fokus legger seg i menylinjen og varsler når økter starter og slutter.' : 'Fokus legger seg ved klokka og varsler når økter starter og slutter.',
         `<span class="switch"><input type="checkbox" id="s-autostart" ${host$.autostart ? 'checked' : ''}><span class="knob"></span></span>`) : ''}
-      ${isApp ? setting('download', 'Oppdateringer', host$.updateState || (host$.update ? `Versjon ${esc(host$.update)} er klar.` : `Installert versjon: ${esc(host$.version || S.version)}`),
-        host$.update ? `<button class="btn accent" data-action="update-install">Oppdater nå</button>` : `<button class="btn" data-action="update-check">Se etter oppdateringer</button>`) : ''}
+      ${isApp ? setting('download', 'Oppdateringer', host$.updateState || (host$.update ? `Versjon ${esc(host$.update)} er klar.${isMac ? ' Last ned den nye DMG-en og erstatt Fokus i Programmer.' : ''}` : `Installert versjon: ${esc(host$.version || S.version)}`),
+        host$.update ? `<button class="btn accent" data-action="update-install">${isMac ? 'Last ned' : 'Oppdater nå'}</button>` : `<button class="btn" data-action="update-check">Se etter oppdateringer</button>`) : ''}
       <div class="section-title">Nettleserutvidelse</div>
       ${extensionCard()}
 
-      ${setting('info', 'Om Fokus', `Versjon ${esc(S.version)}${S.dev ? ' (utviklermodus)' : ''}. Vakten kjører i bakgrunnen, så blokkeringen fortsetter selv om vinduet er lukket. Data ligger i C:\\ProgramData\\Fokus.`, '')}
-      ${setting('trash', 'Avinstaller', 'Gjøres fra Windows: Innstillinger → Apper → Fokus. Du velger selv om historikken skal beholdes.', '')}`;
+      ${setting('info', 'Om Fokus', `Versjon ${esc(S.version)}${S.dev ? ' (utviklermodus)' : ''}. Vakten kjører i bakgrunnen, så blokkeringen fortsetter selv om vinduet er lukket. Data ligger i ${S.platform === 'mac' ? '/Library/Application Support/Fokus' : 'C:\\ProgramData\\Fokus'}.`, '')}
+      ${setting('trash', 'Avinstaller', S.platform === 'mac' ? 'Velg Fokus → Avinstaller Fokus … i menylinjen øverst. Du velger selv om historikken skal beholdes.' : 'Gjøres fra Windows: Innstillinger → Apper → Fokus. Du velger selv om historikken skal beholdes.', '')}`;
   }
 
   function extensionCard() {
@@ -793,7 +799,7 @@
         ${ok ? '' : `<div class="ext-steps">
           ${step(1, 'Åpne utvidelsessiden i nettleseren din', isApp ? `<button class="btn sm" data-action="ext-open" data-b="chrome">Chrome</button><button class="btn sm" data-action="ext-open" data-b="edge">Edge</button>` : '<code>chrome://extensions</code>')}
           ${step(2, 'Slå på <b>Utviklermodus</b>')}
-          ${step(3, 'Trykk <b>Last inn upakket</b> og velg Fokus-mappen', isApp ? `<button class="btn sm" data-action="ext-copy">Kopier mappesti</button><button class="btn sm" data-action="ext-folder">Vis mappen</button>` : '<code>C:\\Program Files\\Fokus\\Nettleserutvidelse</code>')}
+          ${step(3, 'Trykk <b>Last inn upakket</b> og velg Fokus-mappen', isApp ? `<button class="btn sm" data-action="ext-copy">Kopier mappesti</button><button class="btn sm" data-action="ext-folder">${isMac ? 'Vis i Finder' : 'Vis mappen'}</button>` : `<code>${S.platform === 'mac' ? '/Library/Application Support/Fokus/Nettleserutvidelse' : 'C:\\Program Files\\Fokus\\Nettleserutvidelse'}</code>`)}
         </div>`}
       </div>
     </div>`;
@@ -1035,7 +1041,7 @@
     'ext-folder': () => host('ext-folder'),
 
     'update-check': () => { host$.updateState = 'Ser etter oppdateringer …'; host('update-check'); render(true); },
-    'update-install': () => confirmModal(`Oppdatere til ${esc(host$.update)}?`, 'Fokus lastes ned fra GitHub og installeres. Windows spør om administratortilgang, og appen starter på nytt. Historikken din beholdes.', 'Oppdater', 'update-go'),
+    'update-install': () => isMac ? host('update-install') : confirmModal(`Oppdatere til ${esc(host$.update)}?`, 'Fokus lastes ned fra GitHub og installeres. Windows spør om administratortilgang, og appen starter på nytt. Historikken din beholdes.', 'Oppdater', 'update-go'),
     'update-go': () => { closeModal(); host('update-install'); },
 
     'close-modal': () => closeModal(),
@@ -1140,10 +1146,10 @@
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 
-  // Meldinger fra Windows-appen
+  // Meldinger fra vertsappen
   if (isApp) {
-    window.chrome.webview.addEventListener('message', (e) => {
-      const [kind, ...rest] = String(e.data).split(':');
+    const onHost = (data) => {
+      const [kind, ...rest] = String(data).split(':');
       const arg = rest.join(':');
       if (kind === 'window') {
         host$.maximized = arg === 'max';
@@ -1153,7 +1159,7 @@
           : '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.5"/></svg>';
         return;
       }
-      if (kind === 'ext' && arg === 'copied') { toast('Mappestien er kopiert. Lim den inn i mappevelgeren (Ctrl+V).'); return; }
+      if (kind === 'ext' && arg === 'copied') { toast(isMac ? 'Mappestien er kopiert. Trykk ⌘⇧G i mappevelgeren og lim inn med ⌘V.' : 'Mappestien er kopiert. Lim den inn i mappevelgeren (Ctrl+V).'); return; }
       if (kind === 'autostart') host$.autostart = arg === '1';
       if (kind === 'version') host$.version = arg;
       if (kind === 'update') {
@@ -1165,7 +1171,9 @@
         else if (state === 'error') { host$.updateState = ''; toast('Oppdateringen feilet: ' + more.join(':'), 'error'); }
       }
       render(true);
-    });
+    };
+    if (winHost) winHost.addEventListener('message', (e) => onHost(e.data));
+    else window.__fokusHost = onHost;
     host('ready');
   }
 

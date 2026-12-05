@@ -68,8 +68,8 @@ Ideer og neste steg, sortert etter område. Kryss av (`[x]`) etter hvert som tin
 - [ ] Fokus-fane: ny fane viser engen og pågående økt
 
 ## 7. Mac og Linux
-- [ ] Mac-app som viser grensesnittet (kjernen, vakten og grensesnittet fungerer allerede på Mac)
-- [ ] Vakten som Mac-tjeneste (launchd)
+- [x] Mac-app som viser grensesnittet (Swift + WKWebView, menylinje-ikon, DMG)
+- [x] Vakten som Mac-tjeneste (launchd), med automatisk test på GitHub sin Mac
 - [ ] Signering og notarisering hos Apple (Apple Developer-programmet, 99 dollar/år), ellers må brukerne godkjenne appen via Systeminnstillinger
 - [ ] Linux-versjon (enkelt teknisk, få brukere)
 
@@ -100,3 +100,4 @@ Ideer og neste steg, sortert etter område. Kryss av (`[x]`) etter hvert som tin
 - [x] Design i Windows 11-stil
 - [x] Automatiske utgivelser og oppdateringer fra GitHub
 - [x] Nettleserutvidelse for Chrome og Edge med egen blokkeringsside
+- [x] Mac-versjon som DMG (ikke notarisert ennå)
